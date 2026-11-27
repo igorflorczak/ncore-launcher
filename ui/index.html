@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ncore</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+
+    <!-- top: brand + user -->
+    <header class="top">
+      <div class="brand">ncore<span class="paw" aria-hidden="true">=^.^=</span></div>
+      <div class="user">
+        <svg id="cat-avatar" class="avatar" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4 14 L6 3 L14 8 Z M28 14 L26 3 L18 8 Z" fill="currentColor"/>
+          <circle cx="16" cy="19" r="11" fill="currentColor"/>
+          <circle cx="12" cy="18" r="1.6" fill="var(--crust)"/><circle cx="20" cy="18" r="1.6" fill="var(--crust)"/>
+          <path d="M14.5 22 Q16 23.6 17.5 22" stroke="var(--crust)" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        </svg>
+        <img id="avatar" class="avatar" alt="" hidden />
+        <span class="label">user:</span>
+        <input id="username" maxlength="16" placeholder="player" spellcheck="false" aria-label="offline player name" />
+        <span id="user-name" hidden></span>
+      </div>
+    </header>
+
+    <!-- centre: play -->
+    <main class="stage">
+      <button id="play" class="play" aria-label="play">
+        <span class="ear l"></span><span class="ear r"></span>
+        <span id="play-label">play</span>
+      </button>
+      <button id="pick" class="pill"></button>
+      <div class="status">
+        <div id="status-text" aria-live="polite"></div>
+        <div id="bar" class="bar" hidden><div id="bar-fill"></div></div>
+      </div>
+    </main>
+
+    <!-- bottom: mods / log / sign in -->
+    <footer class="bottom">
+      <button id="open-mods" class="corner">mods</button>
+      <button id="open-log" class="small">log</button>
+      <button id="auth-btn" class="corner">sign in</button>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <!-- mods -->
+  <dialog id="dlg-mods" class="sheet">
+    <div class="sheet-head">
+      <h2 id="mods-title">mods</h2>
+      <button class="x" data-close aria-label="close">×</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="installed">installed</button>
+      <button class="tab" data-tab="find">find mods</button>
+    </div>
+    <div id="tab-installed" class="tabpane">
+      <ul id="mods" class="list"></ul>
+    </div>
+    <div id="tab-find" class="tabpane" hidden>
+      <div class="search">
+        <input id="d-query" placeholder="search modrinth, e.g. sodium" spellcheck="false" />
+        <button id="d-go" class="btn">search</button>
+      </div>
+      <p id="d-note" class="muted"></p>
+      <ul id="d-results" class="results"></ul>
+    </div>
+  </dialog>
+
+  <!-- instance picker -->
+  <dialog id="dlg-pick" class="sheet narrow">
+    <div class="sheet-head">
+      <h2>instances</h2>
+      <button class="x" data-close aria-label="close">×</button>
+    </div>
+    <ul id="inst-list" class="list"></ul>
+    <div class="actions"><button id="btn-new" class="btn">+ new instance</button></div>
+  </dialog>
+
+  <!-- new instance -->
+  <dialog id="dlg-new" class="sheet narrow">
+    <form method="dialog" id="form-new">
+      <div class="sheet-head"><h2>new instance</h2></div>
+      <label>name <input id="n-name" required maxlength="40" placeholder="my survival world" /></label>
+      <label>minecraft version <select id="n-version"></select></label>
+      <label class="check"><input type="checkbox" id="n-snap" /> show snapshots</label>
+      <label>mod loader
+        <select id="n-loader">
+          <option value="fabric">fabric (mods work)</option>
+          <option value="vanilla">vanilla (no mods)</option>
+        </select>
+      </label>
+      <div class="actions">
+        <button type="button" id="n-cancel" class="ghost">cancel</button>
+        <button type="submit" class="btn">create</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- microsoft login -->
+  <dialog id="dlg-login" class="sheet narrow">
+    <div class="sheet-head"><h2>sign in with microsoft</h2></div>
+    <p class="muted">a browser tab should have opened. enter this code there:</p>
+    <div id="code" class="code">········</div>
+    <div class="actions center">
+      <button id="login-copy" class="ghost">copy code</button>
+      <button id="login-open" class="btn">open microsoft.com/link</button>
+    </div>
+    <p id="login-state" class="muted center">waiting for you…</p>
+    <div class="actions"><button id="login-cancel" class="ghost">cancel</button></div>
+  </dialog>
+
+  <!-- one-time setup for microsoft sign-in -->
+  <dialog id="dlg-setup" class="sheet">
+    <div class="sheet-head">
+      <h2>set up microsoft sign-in</h2>
+      <button class="x" data-close aria-label="close">×</button>
+    </div>
+    <p class="muted">microsoft sign-in needs your own free app id. you only do this once. offline mode works meanwhile.</p>
+    <ol class="steps">
+      <li>open the <a href="#" data-url="https://portal.azure.com/">azure portal</a> → <b>app registrations</b> → <b>new registration</b>.</li>
+      <li>name it anything (don't use "minecraft" or "mojang"). for account types pick the option that includes <b>personal microsoft accounts</b>. leave redirect uri empty.</li>
+      <li>open <b>authentication</b> and set <b>allow public client flows</b> to <b>yes</b>. save.</li>
+      <li>copy the <b>application (client) id</b> from the overview page and paste it below.</li>
+      <li>mojang must approve your id before real sign-in works. submit it at <a href="#" data-url="https://aka.ms/mce-reviewappid">aka.ms/mce-reviewappid</a>. until then you'll get a "403" at the last step.</li>
+    </ol>
+    <div class="search">
+      <input id="client-id" placeholder="application (client) id" spellcheck="false" />
+      <button id="client-save" class="btn">save &amp; sign in</button>
+    </div>
+  </dialog>
+
+  <!-- game log -->
+  <dialog id="dlg-log" class="sheet">
+    <div class="sheet-head">
+      <h2>game log</h2>
+      <button class="x" data-close aria-label="close">×</button>
+    </div>
+    <pre id="log" class="log">nothing running. zzz</pre>
+  </dialog>
+
+  <script src="main.js"></script>
+</body>
+</html>
